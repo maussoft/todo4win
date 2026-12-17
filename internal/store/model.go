@@ -30,7 +30,51 @@ type Data struct {
 	Tasks []*Task `json:"tasks"`
 	// Smart holds the sort order of the smart lists, by their ID.
 	Smart map[string]*View `json:"smart,omitempty"`
+	// Sync is what was last synced with a 103mail server, nil when the
+	// lists are not synced. See internal/remote.
+	Sync *SyncState `json:"sync,omitempty"`
 }
+
+// SyncState is what the server has of the lists, groups and tasks, by
+// their local ID, as it was when they were last synced.
+type SyncState struct {
+	// Cursor is where the next read of the server's changes starts.
+	Cursor int64 `json:"cursor"`
+	// Linked is set after the first round, which matches what the server
+	// has to what is here before anything is sent.
+	Linked bool                `json:"linked"`
+	Lists  map[string]*SyncRef `json:"lists"`
+	Groups map[string]*SyncRef `json:"groups"`
+	Tasks  map[string]*SyncRef `json:"tasks"`
+}
+
+// SyncRef ties a local list, group or task to the server's.
+type SyncRef struct {
+	ID  int64  `json:"id"`            // the server's listId, groupId or taskId
+	Fed string `json:"fed,omitempty"` // the federation ID of a list or task
+	// Hash is a digest of the item as it was last sent or received: when
+	// the item's digest differs, it changed here since.
+	Hash string  `json:"hash"`
+	Pos  float64 `json:"pos"`
+	// List is the local list of a task, so that deleting a list does not
+	// also delete its tasks one by one on the server.
+	List string `json:"list,omitempty"`
+}
+
+// Share is who a synced list belongs to and who it is shared with.
+type Share struct {
+	Owner     string   `json:"owner"`
+	OwnerName string   `json:"ownerName,omitempty"`
+	IsOwner   bool     `json:"isOwner"`
+	Members   []string `json:"members,omitempty"`
+}
+
+// Shared tells whether a list has members besides its owner.
+func (l *List) Shared() bool { return l.Share != nil && len(l.Share.Members) > 1 }
+
+// Mine tells whether a list can be renamed and shared here: it is not
+// synced, or its owner is the signed in account.
+func (l *List) Mine() bool { return l.Share == nil || l.Share.IsOwner }
 
 // View is how a list is shown.
 type View struct {
@@ -46,6 +90,7 @@ type List struct {
 	Name string `json:"name"`
 	View
 	Created time.Time `json:"created"`
+	Share   *Share    `json:"share,omitempty"`
 }
 
 // Group is a folder of lists in the sidebar.
@@ -78,6 +123,9 @@ type Task struct {
 	DoneAt   time.Time `json:"doneAt,omitzero"`
 	Created  time.Time `json:"created"`
 	Modified time.Time `json:"modified"`
+	// ChangedBy is who last changed the task, in a synced list: an email
+	// address.
+	ChangedBy string `json:"changedBy,omitempty"`
 }
 
 // Step is a part of a task.
@@ -110,6 +158,41 @@ func NewID() string {
 	var b [8]byte
 	rand.Read(b[:])
 	return hex.EncodeToString(b[:])
+}
+
+// NewUUID returns a UUIDv7, the IDs a 103mail server and its federation
+// use for lists, tasks and steps: the time in milliseconds, then random.
+func NewUUID() string {
+	var b [16]byte
+	rand.Read(b[:])
+	ms := uint64(time.Now().UnixMilli())
+	for i := range 6 {
+		b[i] = byte(ms >> (40 - 8*i))
+	}
+	b[6] = b[6]&0x0f | 0x70
+	b[8] = b[8]&0x3f | 0x80
+	h := hex.EncodeToString(b[:])
+	return h[:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
+}
+
+// IsUUID tells whether id has the shape of a UUID.
+func IsUUID(id string) bool {
+	if len(id) != 36 {
+		return false
+	}
+	for i, c := range id {
+		switch i {
+		case 8, 13, 18, 23:
+			if c != '-' {
+				return false
+			}
+		default:
+			if !strings.ContainsRune("0123456789abcdef", c) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // New returns the data of a first start: only the Tasks list.
@@ -403,9 +486,10 @@ func (t *Task) Copy() *Task {
 	c.ID = NewID()
 	c.Done, c.DoneAt = false, time.Time{}
 	c.Created, c.Modified = time.Now(), time.Now()
+	c.ChangedBy = ""
 	c.Steps = nil
 	for _, s := range t.Steps {
-		c.Steps = append(c.Steps, &Step{ID: NewID(), Title: s.Title, Done: s.Done})
+		c.Steps = append(c.Steps, &Step{ID: NewUUID(), Title: s.Title, Done: s.Done})
 	}
 	if t.Repeat != nil {
 		r := *t.Repeat
@@ -486,7 +570,7 @@ func (t *Task) AddStep(title string) *Step {
 	if title == "" {
 		return nil
 	}
-	s := &Step{ID: NewID(), Title: title}
+	s := &Step{ID: NewUUID(), Title: title}
 	t.Steps = append(t.Steps, s)
 	return s
 }

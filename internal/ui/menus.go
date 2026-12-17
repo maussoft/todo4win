@@ -162,8 +162,12 @@ func (a *App) listMenu(pt win.POINT) {
 		mUngroup    = 499
 		mSortFirst  = 1
 	)
+	const (
+		mShare = 210
+	)
 	l := a.data.List(a.sel)
 	user := l != nil && a.sel != store.TasksID
+	mine := l == nil || l.Mine()
 	v := a.view()
 	sortMenu := newMenu()
 	sorts := a.sortItems(sortMenu, mSortFirst)
@@ -175,8 +179,15 @@ func (a *App) listMenu(pt win.POINT) {
 		themes.check(uint16(mThemeFirst+i), t.name, i == v.Theme)
 	}
 	m := newMenu()
-	if user {
+	if user && mine {
 		m.item(mRename, "Rename list", true)
+	}
+	if user && a.signedIn() {
+		share := "Share list..."
+		if l.Shared() {
+			share = "Sharing..."
+		}
+		m.item(mShare, share, true)
 	}
 	m.sub("Sort by", sortMenu, a.sel != store.CompletedID).
 		sub("Change theme", themes, true)
@@ -206,14 +217,20 @@ func (a *App) listMenu(pt win.POINT) {
 		m.item(mHide, hide, true)
 	}
 	if user {
+		del := "Delete list"
+		if !mine {
+			del = "Leave list"
+		}
 		m.sep().
 			item(mDuplicate, "Duplicate list", true).
-			item(mDelete, "Delete list", true)
+			item(mDelete, del, true)
 	}
 	id := m.show(a.wnd.Hwnd(), pt)
 	switch {
 	case id == mRename:
 		a.tasks.startRename()
+	case id == mShare:
+		a.shareList(a.sel)
 	case id == mPrint:
 		a.printList()
 	case id == mEmail:
@@ -267,10 +284,26 @@ func (a *App) settingsMenu(pt win.POINT) {
 		mUpdate
 		mAbout
 		mQuit
+		mSignIn
+		mSignOut
+		mSync
+		mStatus
 	)
-	switch newMenu().
-		item(mSettings, "Settings...", true).
-		item(mReload, "Reload lists\tCtrl+R", true).
+	m := newMenu().item(mSettings, "Settings...", true)
+	if a.signedIn() {
+		m.sep().
+			item(mStatus, a.cfg.Account.Email, false).
+			item(mStatus, a.syncStatus(), false).
+			item(mSync, "Sync now\tCtrl+R", true).
+			item(mSignOut, "Sign out", true).
+			sep().
+			item(mReload, "Reload lists", true)
+	} else {
+		m.item(mSignIn, "Sign in to sync...", true).
+			sep().
+			item(mReload, "Reload lists\tCtrl+R", true)
+	}
+	switch m.
 		item(mFolder, "Open data folder", true).
 		sep().
 		item(mHelp, "Help\tF1", true).
@@ -285,6 +318,12 @@ func (a *App) settingsMenu(pt win.POINT) {
 		a.openDataFolder()
 	case mReload:
 		a.reload()
+	case mSignIn:
+		a.signIn()
+	case mSignOut:
+		a.signOut(true)
+	case mSync:
+		a.syncNow()
 	case mHelp:
 		shellOpen(a.wnd.Hwnd(), repoURL+"#readme")
 	case mUpdate:

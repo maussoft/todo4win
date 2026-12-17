@@ -67,6 +67,7 @@ type App struct {
 
 	searchView store.View
 	tray       trayState
+	sync       syncer
 	hidden     bool // closed to the notification area
 	quitting   bool
 }
@@ -151,6 +152,7 @@ func (a *App) events() {
 		if a.hidden {
 			a.tray.add(a)
 		}
+		a.startSync()
 		return 0
 	})
 	on.WmSize(func(p ui.WmSize) {
@@ -205,6 +207,9 @@ func (a *App) events() {
 			a.day = a.today()
 			a.refresh()
 		}
+		if p.Event() != co.WA_INACTIVE {
+			a.syncSoon()
+		}
 	})
 	for _, msg := range []co.WM{wmSettingChange, co.WM_SYSCOLORCHANGE, co.WM_THEMECHANGED} {
 		on.Wm(msg, func(p ui.Wm) uintptr {
@@ -215,6 +220,7 @@ func (a *App) events() {
 		})
 	}
 	a.trayEvents()
+	a.syncEvents()
 
 	commands := map[uint16]func(){
 		cmdNewTask: func() {
@@ -246,7 +252,15 @@ func (a *App) events() {
 			a.side.search.Hwnd().SetFocus()
 			a.side.search.SetSelection(0, -1)
 		},
-		cmdReload:  a.reload,
+		cmdReload: func() {
+			// Ctrl+R syncs, as in To Do; without an account it reads the
+			// file again.
+			if a.signedIn() {
+				a.syncNow()
+			} else {
+				a.reload()
+			}
+		},
 		cmdSidebar: a.toggleSidebar,
 		cmdPrint:   a.printList,
 		cmdQuit:    a.quit,
@@ -726,7 +740,20 @@ func (a *App) newGroup() {
 
 func (a *App) deleteList(id string) {
 	l := a.data.List(id)
-	if l == nil || id == store.TasksID || !a.confirmDelete("list", l.Name) {
+	if l == nil || id == store.TasksID {
+		return
+	}
+	if !l.Mine() {
+		if !confirm(a.wnd.Hwnd(), "Leave \u201c"+l.Name+"\u201d? It is removed from your lists, and "+
+			l.Share.Owner+" has to share it again to give it back.", co.MB_ICONQUESTION) {
+			return
+		}
+	} else if l.Shared() {
+		if !confirm(a.wnd.Hwnd(), "\u201c"+l.Name+"\u201d is shared. Deleting it deletes it for everyone "+
+			"it is shared with.", co.MB_ICONWARNING) {
+			return
+		}
+	} else if !a.confirmDelete("list", l.Name) {
 		return
 	}
 	a.data.DeleteList(id)

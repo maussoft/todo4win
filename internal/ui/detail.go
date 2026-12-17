@@ -107,6 +107,11 @@ func (d *Detail) paint() {
 	} else {
 		s = "Created " + dayText(store.DateOf(t.Created), today)
 	}
+	// In a shared list, who changed it last, when that was someone else.
+	if l := d.a.data.List(t.List); l != nil && l.Shared() && t.ChangedBy != "" &&
+		(d.a.cfg.Account == nil || !strings.EqualFold(t.ChangedBy, d.a.cfg.Account.Email)) {
+		s = "Changed by " + t.ChangedBy + " " + dayText(store.DateOf(t.Modified), today)
+	}
 	c.text(s, rect(dpi(52), top, c.w-dpi(104), dpi(footerH)), fonts.small, colors.textDim, dtCenter)
 }
 
@@ -122,6 +127,13 @@ func dayText(d, today store.Date) string {
 		return "on " + d.Time().Format("Mon, January 2, 2006")
 	}
 	return "on " + d.Time().Format("Mon, January 2")
+}
+
+// editing tells whether the title or the note of the task has the
+// keyboard, so that a sync does not put text under the user's cursor.
+func (d *Detail) editing() bool {
+	f := focused()
+	return f != 0 && (f == d.body.title.Hwnd() || f == d.body.note.Hwnd() || f == d.body.stepEdit.Hwnd())
 }
 
 // refresh shows the selected task, after a change.

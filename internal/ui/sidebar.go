@@ -395,7 +395,11 @@ func (l *SideList) refresh() {
 	}
 	list := func(lst *store.List, group string) {
 		emoji, name := splitEmoji(lst.Name)
-		addItem(sideItem{kind: kList, id: lst.ID, group: group, name: name, emoji: emoji, glyph: icList,
+		glyph := icList
+		if lst.Shared() {
+			glyph = icPeople // as To Do shows a shared list
+		}
+		addItem(sideItem{kind: kList, id: lst.ID, group: group, name: name, emoji: emoji, glyph: glyph,
 			count: d.Count(lst.ID, o), indent: group != ""})
 	}
 	for _, id := range d.Order {
@@ -538,6 +542,9 @@ func (l *SideList) startRename(id string) {
 	for _, it := range l.items {
 		if it.id != id || (it.kind != kList && it.kind != kGroup) || id == store.TasksID {
 			continue
+		}
+		if lst := l.a.data.List(id); lst != nil && !lst.Mine() {
+			return // only its owner renames a shared list
 		}
 		l.scroll.reveal(it.y, it.h)
 		x := dpi(48)

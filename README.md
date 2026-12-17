@@ -60,7 +60,7 @@ Only one todo4win runs at a time: starting it again brings the window back.
 | Ctrl+D        | Complete the selected task              |
 | Ctrl+I        | Mark the selected task as important     |
 | Ctrl+F        | Search                                  |
-| Ctrl+R        | Reload the lists from the file          |
+| Ctrl+R        | Sync (without an account: reload the file) |
 | Ctrl+1        | Hide or show the sidebar                |
 | Ctrl+P        | Print the list                          |
 | Ctrl+Q        | Exit                                    |
@@ -71,12 +71,38 @@ Only one todo4win runs at a time: starting it again brings the window back.
 | Esc           | Close the detail pane                   |
 | F1            | This page                               |
 
+## Sync and sharing
+
+Without an account your lists stay on this computer. Settings menu, "Sign
+in to sync...", connects todo4win to a [103mail](https://www.103mail.com)
+account, or to an account on any server that runs webmail-server. Your lists
+then are the same on every computer you sign in on and in the 103mail web
+client, which also works on a phone, and they sync every 30 seconds, when
+the window comes to the front and on Ctrl+R. todo4win keeps working without
+a connection and sends what changed when it is back.
+
+A list can then be shared, as in To Do: "Share list..." in the menu of the
+list. Whoever you share it with can add, change, complete and delete its
+tasks; they need an address on 103mail or on another server that shares
+lists (the Webmail-Federation tasks extension). A shared list has a people
+icon, and a task that someone else changed says so at the bottom of its
+details. Only the owner renames a shared list, adds and removes people, and
+deletes it, which deletes it for everyone; the others can leave it. My Day,
+reminders, groups and how a list is sorted stay your own.
+
+When two people change the same task at the same moment, the later change
+wins as a whole. The first time you sign in, lists and tasks with the same
+name are matched rather than doubled, so signing in on a second computer is
+safe.
+
+The password is not kept. The token the server gives instead is kept in
+`settings.json`, encrypted for your Windows user.
+
 ## What is different
 
-There is no account, no sync and no sharing: the lists are on one computer.
-Assigned to me and Flagged email, which need a Microsoft account, are not
-there, and neither are file attachments on tasks. Reminders only come while
-todo4win runs (see above).
+There is no Microsoft account. Assigned to me and Flagged email, which need
+one, are not there, and neither are file attachments on tasks. Reminders
+come only while todo4win runs (see above).
 
 ## Data
 
@@ -84,8 +110,8 @@ The lists and tasks are in `%APPDATA%\todo4win\todo.json`, a JSON file you
 can read and back up. Once a day the previous version is copied to the
 `backups` folder next to it, which keeps the last 14 days. "Open data
 folder" in the settings menu opens it. The settings are in `settings.json` in the
-same folder. Nothing is sent anywhere; the only network access is the
-update check you start yourself.
+same folder. Without an account nothing is sent anywhere, and the only
+network access is the update check you start yourself.
 
 When you record a problem in bugs4win, todo4win sends it what you do and what
 it does, with pictures of its windows, until you stop the recording.
@@ -134,6 +160,8 @@ portable exes, and creates the GitHub release.
 
 ## Layout
 
+- `internal/remote`: syncing with a 103mail account, through the task API of
+  webmail-server.
 - `internal/store`: the lists and tasks. Smart lists, sorting, search,
   suggestions, repeating, the file. No user interface, tested on any
   platform.

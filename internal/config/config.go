@@ -48,6 +48,22 @@ type Settings struct {
 
 	// PrintDetails prints the steps and notes of the tasks.
 	PrintDetails bool `json:"printDetails"`
+
+	// Account is the 103mail account the lists sync with; nil when they
+	// stay on this computer.
+	Account *Account `json:"account,omitempty"`
+}
+
+// Account is a 103mail account. Token is the API token, encrypted for the
+// Windows user (see ui.protect), so that settings.json can be copied
+// without it.
+type Account struct {
+	Server     string `json:"server"` // e.g. https://www.103mail.com
+	Email      string `json:"email"`
+	Name       string `json:"name,omitempty"`
+	CustomerID int64  `json:"customerId"`
+	MailboxID  int64  `json:"mailboxId"`
+	Token      string `json:"token"`
 }
 
 // Default returns the settings of a first run, which are those of To Do.

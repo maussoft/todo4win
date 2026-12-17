@@ -302,7 +302,7 @@ func (v *TaskView) addTask() {
 
 func (v *TaskView) startRename() {
 	l := v.a.data.List(v.a.sel)
-	if l == nil {
+	if l == nil || !l.Mine() {
 		return
 	}
 	rc := v.titleRc
