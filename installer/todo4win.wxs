@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSI definition, built with wixl (msitools) by release.sh:
+  wixl -a x64 -D Version=x.y.z -D FileVersion=x.y.z.b -D ExePath=... -D IconPath=... -o out.msi todo4win.wxs
+  It installs per user, without admin rights, into %LOCALAPPDATA%\Programs\todo4win.
+  The UpgradeCode must never change, so new versions replace old ones.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="todo4win" Language="1033" Version="$(var.Version)"
+           Manufacturer="Maussoft B.V." UpgradeCode="87FB3FD1-67B3-4F3C-A01E-302A1415DFFC">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser"
+             Description="todo4win $(var.Version)" Comments="Microsoft To Do for Windows, without an account"/>
+    <Media Id="1" Cabinet="todo4win.cab" EmbedCab="yes"/>
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of todo4win is already installed."/>
+
+    <Icon Id="todo4win.ico" SourceFile="$(var.IconPath)"/>
+    <Property Id="ARPPRODUCTICON" Value="todo4win.ico"/>
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/maussoft/todo4win"/>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="ProgramsFolder" Name="Programs">
+          <Directory Id="INSTALLDIR" Name="todo4win">
+            <!-- Per-user components need a registry key path, not the file. -->
+            <Component Id="MainExecutable" Guid="*" Win64="yes">
+              <!-- The version must be set: an unversioned file never replaces
+                   the versioned exe of the old install during an upgrade, and
+                   removing the old version then deletes it. -->
+              <File Id="todo4win.exe" Name="todo4win.exe" Source="$(var.ExePath)"
+                    DefaultVersion="$(var.FileVersion)"/>
+              <RemoveFolder Id="RemoveInstallDir" On="uninstall"/>
+              <RegistryValue Root="HKCU" Key="Software\todo4win" Name="exe"
+                             Type="integer" Value="1" KeyPath="yes"/>
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="StartMenuShortcut" Guid="*">
+          <Shortcut Id="todo4winShortcut" Name="todo4win" Description="Your lists and tasks"
+                    Target="[INSTALLDIR]todo4win.exe" WorkingDirectory="INSTALLDIR"/>
+          <RegistryValue Root="HKCU" Key="Software\todo4win" Name="shortcut"
+                         Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+    </Directory>
+
+    <!-- Start the app when an update, or an install with the full user
+         interface, is done: not after a silent install (install4win, winget)
+         and not when it is removed. -->
+    <CustomAction Id="LaunchApp" FileKey="todo4win.exe" ExeCommand="" Return="asyncNoWait"/>
+    <InstallExecuteSequence>
+      <Custom Action="LaunchApp" After="InstallFinalize">NOT REMOVE AND UILevel=5</Custom>
+    </InstallExecuteSequence>
+
+    <Feature Id="Main" Level="1">
+      <ComponentRef Id="MainExecutable"/>
+      <ComponentRef Id="StartMenuShortcut"/>
+    </Feature>
+  </Product>
+</Wix>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!--
+    The todo4win icon, drawn from scratch: a white card with three tasks.
+    The first is done (a blue round check and a grey line), the other two
+    are open circles with dark lines, the last one short. A blue band at the
+    top marks the list. Everything sits on a 16 unit grid, so it stays
+    readable at 16 px. Rendered to PNG by tools/genicon.
+  -->
+  <defs>
+    <linearGradient id="band" gradientUnits="userSpaceOnUse" x1="16" y1="16" x2="240" y2="64">
+      <stop offset="0" stop-color="#4AA3F0"/>
+      <stop offset="1" stop-color="#1E6FD0"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="16" y="16" width="224" height="224" rx="32" fill="#F4F7FA"/>
+  <path d="M16 48 a32 32 0 0 1 32 -32 h160 a32 32 0 0 1 32 32 v16 h-224 z" fill="url(#band)"/>
+  <rect x="16" y="16" width="224" height="224" rx="32" fill="none" stroke="#C5D3E0" stroke-width="4"/>
+
+  <!-- done task -->
+  <circle cx="64" cy="104" r="22" fill="#1E6FD0"/>
+  <path d="M53 104 l8 8 l14 -16" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="104" y="96" width="112" height="16" rx="8" fill="#B8C4D0"/>
+
+  <!-- open tasks -->
+  <circle cx="64" cy="152" r="18" fill="none" stroke="#1E6FD0" stroke-width="7"/>
+  <rect x="104" y="144" width="112" height="16" rx="8" fill="#2B3A4A"/>
+  <circle cx="64" cy="200" r="18" fill="none" stroke="#1E6FD0" stroke-width="7"/>
+  <rect x="104" y="192" width="64" height="16" rx="8" fill="#2B3A4A"/>
+</svg>
