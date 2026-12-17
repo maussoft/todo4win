@@ -281,3 +281,32 @@ func TestSaveLoad(t *testing.T) {
 		t.Errorf("repair: %v", err)
 	}
 }
+
+// TestDemo checks that the demo fills every smart list and keeps its
+// lists in the sidebar.
+func TestDemo(t *testing.T) {
+	now := time.Date(2026, 12, 17, 10, 0, 0, 0, time.Local)
+	d := Demo(now)
+	opts := Options{Today: DateOf(now), DueTodayInMyDay: true, StarredOnTop: true}
+	for _, id := range []string{MyDayID, ImportantID, PlannedID, AllID, CompletedID} {
+		n := 0
+		for _, s := range d.Show(id, opts) {
+			n += len(s.Tasks)
+		}
+		if n == 0 {
+			t.Errorf("%s is empty", SmartName(id))
+		}
+	}
+	if len(d.Groups) != 1 || len(d.Groups[0].Lists) != 2 {
+		t.Errorf("groups = %+v, want one with two lists", d.Groups)
+	}
+	shared := 0
+	for _, l := range d.Lists {
+		if l.Shared() {
+			shared++
+		}
+	}
+	if shared != 1 {
+		t.Errorf("%d shared lists, want 1", shared)
+	}
+}

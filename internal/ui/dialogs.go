@@ -240,6 +240,9 @@ func (a *App) showSettings() {
 		if s := radio.Selected(); s != nil {
 			cfg.Theme = themes[s.Index()]
 		}
+		if a.demo {
+			return
+		}
 		if err := setStartup(startup.IsChecked()); err != nil {
 			a.wnd.Hwnd().MessageBox("Cannot change the start with Windows.\n\n"+err.Error(), appName, co.MB_ICONEXCLAMATION)
 		}

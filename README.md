@@ -142,7 +142,9 @@ Then:
     ./run.sh
 
 `run.sh` builds `todo4win.exe` and runs it with Wine, which keeps its own
-`%APPDATA%`. `TODO4WIN_THEME=dark ./run.sh` shows the dark colours. Wine has
+`%APPDATA%`. `./run.sh --demo` opens it with made up lists and tasks, for
+screenshots: the settings are the defaults, and nothing is read or saved.
+`TODO4WIN_THEME=dark ./run.sh` shows the dark colours. Wine has
 no Windows icon font, so the icons are stand-ins there.
 
 The icon is `winres/icon.svg`. After changing it, run `go run ./tools/genicon`
@@ -163,7 +165,8 @@ portable exes, and creates the GitHub release.
 - `internal/remote`: syncing with a 103mail account, through the task API of
   webmail-server.
 - `internal/store`: the lists and tasks. Smart lists, sorting, search,
-  suggestions, repeating, the file. No user interface, tested on any
+  suggestions, repeating, the file, and the made up lists of `--demo`
+  (`demo.go`). No user interface, tested on any
   platform.
 - `internal/ui`: the window. `app.go` ties it together, `sidebar.go`,
   `tasks.go` and `detail.go` are the three panes, `suggest.go` the

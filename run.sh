@@ -6,8 +6,9 @@
 # Cross compiles todo4win.exe for Windows and runs it with Wine:
 #
 #   ./run.sh
+#   ./run.sh --demo     # made up lists, for screenshots
 #
-# Wine keeps its own %APPDATA%, so the settings are stored in
+# Arguments are passed to the program. Wine keeps its own %APPDATA%, so the settings are stored in
 # ~/.wine/drive_c/users/$USER/AppData/Roaming/todo4win.
 set -e
 cd "$(dirname "$0")"

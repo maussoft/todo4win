@@ -160,6 +160,10 @@ func (a *App) fingerprint() string {
 
 // signIn asks for the account and syncs with it.
 func (a *App) signIn() {
+	if a.demo {
+		a.wnd.Hwnd().MessageBox("The demo does not sync: its lists are made up and not saved.", appName, co.MB_ICONINFORMATION)
+		return
+	}
 	const w = 400
 	wnd := newModal(a.wnd, ui.OptsModal().Title("Sign in to 103mail").Size(ui.Dpi(w, 262)))
 	y := 14

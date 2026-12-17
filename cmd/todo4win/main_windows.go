@@ -22,7 +22,22 @@ var version = "dev"
 
 func main() {
 	runtime.LockOSThread() // the Win32 GUI is single-threaded
-	diag.Start("todo4win", version, update.Verify)
+
+	// --background starts in the notification area, which is how Windows
+	// starts it when the user signs in. --demo shows made up lists, for
+	// screenshots, and reads and writes nothing.
+	var opts ui.Options
+	for _, arg := range os.Args[1:] {
+		switch arg {
+		case "/background", "--background":
+			opts.Background = true
+		case "/demo", "-demo", "--demo":
+			opts.Demo = true
+		}
+	}
+	if !opts.Demo {
+		diag.Start("todo4win", version, update.Verify)
+	}
 
 	defer func() {
 		if r := recover(); r != nil {
@@ -36,12 +51,5 @@ func main() {
 	win.CoInitializeEx(co.COINIT_APARTMENTTHREADED | co.COINIT_DISABLE_OLE1DDE)
 	defer win.CoUninitialize()
 
-	var opts ui.Options
-	for _, arg := range os.Args[1:] {
-		switch arg {
-		case "/background", "--background":
-			opts.Background = true
-		}
-	}
 	diag.Exit(ui.Run(version, opts))
 }

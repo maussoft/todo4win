@@ -70,30 +70,39 @@ type App struct {
 	sync       syncer
 	hidden     bool // closed to the notification area
 	quitting   bool
+	demo       bool // made up lists, nothing is read or written
 }
 
 // Options are the command line arguments.
 type Options struct {
 	Background bool // start in the notification area, without a window
+	// Demo shows made up lists and tasks, for screenshots: the settings
+	// are the defaults, and nothing is read or written.
+	Demo bool
 }
 
 // Run shows the main window and returns the exit code.
 func Run(version string, opts Options) int {
-	if signalRunning() {
-		return 0
+	a := &App{version: version, demo: opts.Demo}
+	if a.demo {
+		a.cfg = config.Default()
+		a.data = store.Demo(time.Now())
+	} else {
+		if signalRunning() {
+			return 0
+		}
+		a.cfgDir, _ = config.Dir()
+		a.cfg = config.Load(a.cfgDir)
+		data, err := store.Load(a.cfgDir)
+		if err != nil {
+			ui.MsgError(nil, appName, "Cannot read your lists", fmt.Sprintf("%v\n\nThe file is left as it is. Backups are in the backups folder next to it:\n%s", err, a.cfgDir))
+			return 1
+		}
+		a.data = data
 	}
-	a := &App{version: version}
-	a.cfgDir, _ = config.Dir()
-	a.cfg = config.Load(a.cfgDir)
 	initTheme(a.cfg.Theme)
-	data, err := store.Load(a.cfgDir)
-	if err != nil {
-		ui.MsgError(nil, appName, "Cannot read your lists", fmt.Sprintf("%v\n\nThe file is left as it is. Backups are in the backups folder next to it:\n%s", err, a.cfgDir))
-		return 1
-	}
-	a.data = data
 	a.sel = a.cfg.Selected
-	if a.sel == "" || (!store.IsSmart(a.sel) && data.List(a.sel) == nil) {
+	if a.sel == "" || (!store.IsSmart(a.sel) && a.data.List(a.sel) == nil) {
 		a.sel = store.MyDayID
 	}
 	a.day = a.today()
@@ -104,8 +113,12 @@ func Run(version string, opts Options) int {
 		show = co.SW_HIDE
 		a.hidden = true
 	}
+	class := mainClass
+	if a.demo {
+		class += ".demo" // not the window another todo4win brings back
+	}
 	a.wnd = ui.NewMain(ui.OptsMain().
-		ClassName(mainClass).
+		ClassName(class).
 		Title(appName).
 		ClassIconId(iconId).
 		ClassBrush(win.HBRUSH(0)).
@@ -175,7 +188,7 @@ func (a *App) events() {
 		a.detail.commit()
 		a.saveSettings()
 		a.save()
-		if a.cfg.Background && !a.quitting {
+		if a.cfg.Background && !a.quitting && !a.demo {
 			// Reminders keep coming from the notification area.
 			a.hidden = true
 			a.wnd.Hwnd().ShowWindow(co.SW_HIDE)
@@ -340,7 +353,9 @@ func (a *App) saveSettings() {
 		a.cfg.Maximized = h.IsZoomed()
 	}
 	a.cfg.Selected = a.sel
-	a.cfg.Save(a.cfgDir)
+	if !a.demo {
+		a.cfg.Save(a.cfgDir)
+	}
 }
 
 // showWindow brings the window back from the notification area, or to the
@@ -481,6 +496,9 @@ func (a *App) markDirty() {
 
 // save writes the data when it changed.
 func (a *App) save() {
+	if a.demo {
+		a.dirty = false
+	}
 	if !a.dirty {
 		return
 	}
@@ -496,6 +514,9 @@ func (a *App) save() {
 
 // reload reads the file again (Ctrl+R), for changes made by hand.
 func (a *App) reload() {
+	if a.demo {
+		return
+	}
 	a.detail.commit()
 	a.save()
 	d, err := store.Load(a.cfgDir)
@@ -766,6 +787,10 @@ func (a *App) deleteList(id string) {
 
 // openDataFolder shows the folder of todo.json in Explorer.
 func (a *App) openDataFolder() {
+	if a.demo {
+		a.wnd.Hwnd().MessageBox("The demo has no data folder: its lists are made up and not saved.", appName, co.MB_ICONINFORMATION)
+		return
+	}
 	os.MkdirAll(a.cfgDir, 0o700)
 	shellOpen(a.wnd.Hwnd(), a.cfgDir)
 }
