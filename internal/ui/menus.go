@@ -25,7 +25,9 @@ func (a *App) taskMenu(t *store.Task, pt win.POINT) {
 		mDueRemove
 		mNewList
 		mDelete
-		mMoveFirst = 1000
+		mMoveFirst     = 1000
+		mCategoryFirst = 2000
+		mAssignFirst   = 3000
 	)
 	today := a.today()
 	myDay := "Add to My Day"
@@ -56,12 +58,25 @@ func (a *App) taskMenu(t *store.Task, pt win.POINT) {
 	if t.Due != "" {
 		m.item(mDueRemove, "Remove due date", true)
 	}
+	cats := newMenu()
+	catNames := a.categoryItems(cats, t, mCategoryFirst)
+	m.sep().sub("Categories", cats, true)
+	var members []string
+	if a.canAssign(t) {
+		assign := newMenu()
+		members = a.assignItems(assign, t, mAssignFirst)
+		m.sub("Assign to", assign, true)
+	}
 	m.sep().
 		item(mNewList, "Create new list from this task", true).
 		sub("Move task to", move, len(lists) > 1).
 		sep().
 		item(mDelete, "Delete task", true)
-	switch id := m.show(a.wnd.Hwnd(), pt); {
+	id := m.show(a.wnd.Hwnd(), pt)
+	if a.pickCategory(t, id, catNames, mCategoryFirst) || a.pickAssignee(t, id, members, mAssignFirst) {
+		return
+	}
+	switch {
 	case id == mMyDay:
 		a.toggleMyDay(t)
 	case id == mImportant:
@@ -80,14 +95,14 @@ func (a *App) taskMenu(t *store.Task, pt win.POINT) {
 		a.setDue(t, "")
 	case id == mNewList:
 		l := a.data.AddList(t.Title)
-		t.List = l.ID
+		a.data.MoveTaskTo(t, l.ID)
 		t.Modified = time.Now()
 		a.changed()
 		a.selectList(l.ID)
 	case id == mDelete:
 		a.deleteTask(t)
 	case id >= mMoveFirst && int(id-mMoveFirst) < len(lists):
-		t.List = lists[id-mMoveFirst].ID
+		a.data.MoveTaskTo(t, lists[id-mMoveFirst].ID)
 		t.Modified = time.Now()
 		a.changed()
 	}

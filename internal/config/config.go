@@ -41,6 +41,8 @@ type Settings struct {
 	// Smart lists in the sidebar. My Day and Tasks are always there.
 	ShowImportant bool `json:"showImportant"`
 	ShowPlanned   bool `json:"showPlanned"`
+	// ShowAssigned is Assigned to me, which shows only with an account.
+	ShowAssigned  bool `json:"showAssigned"`
 	ShowAll       bool `json:"showAll"`
 	ShowCompleted bool `json:"showCompleted"`
 	// AutoHideEmpty hides smart lists without tasks.
@@ -77,6 +79,7 @@ func Default() *Settings {
 		Background:      true,
 		ShowImportant:   true,
 		ShowPlanned:     true,
+		ShowAssigned:    true,
 		PrintDetails:    true,
 	}
 }

@@ -168,7 +168,7 @@ func (v *TaskView) headerHeight() int32 {
 
 // canAdd tells whether the open list has the box to add a task.
 func (v *TaskView) canAdd() bool {
-	return v.a.search == "" && v.a.sel != store.CompletedID
+	return v.a.search == "" && v.a.sel != store.CompletedID && v.a.sel != store.AssignedID
 }
 
 func (v *TaskView) layout() {
@@ -710,6 +710,8 @@ func (r *TaskRows) paintEmpty(c *canvas) {
 		text = "Tasks with due dates or reminders show up here."
 	case a.sel == store.CompletedID:
 		text = "Completed tasks show up here."
+	case a.sel == store.AssignedID:
+		text = "Tasks assigned to you in shared lists show up here."
 	default:
 		return
 	}
@@ -730,8 +732,8 @@ type detail struct {
 }
 
 // details returns the second line of a task: its list (in a smart list),
-// My Day, the steps, the due date, the reminder, the repetition and the
-// note.
+// My Day, the steps, the due date, the reminder, the repetition, the note,
+// who it is assigned to and its categories.
 func (r *TaskRows) details(t *store.Task) []detail {
 	a := r.a
 	today := a.today()
@@ -772,6 +774,12 @@ func (r *TaskRows) details(t *store.Task) []detail {
 	}
 	if strings.TrimSpace(t.Note) != "" {
 		out = append(out, detail{icNote, "Note", dim})
+	}
+	if t.Assignee != "" && a.sel != store.AssignedID {
+		out = append(out, detail{icPerson, a.personName(a.data.List(t.List), t.Assignee), dim})
+	}
+	for _, c := range t.Categories {
+		out = append(out, detail{icCircleFill, c, categoryColor(c)})
 	}
 	return out
 }

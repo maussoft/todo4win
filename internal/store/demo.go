@@ -82,9 +82,11 @@ func Demo(now time.Time) *Data {
 	t.Due = today.AddDays(1)
 	t.Remind = at(1, 9, 0)
 	steps(t, 2, "Collect the numbers", "Draft the slides", "Ask Mark for feedback", "Rehearse")
+	t.Categories = []string{"Red category", "Q4"}
 	t.Note = "Twenty minutes, then questions. The room has a projector, no HDMI adapter."
 	myDay(t)
 	t = add(work, "Reply to the supplier about the delivery")
+	t.Categories = []string{"Blue category"}
 	myDay(t)
 	t = add(work, "Team meeting notes")
 	t.Due = today
@@ -104,6 +106,7 @@ func Demo(now time.Time) *Data {
 	t.Repeat = &Repeat{Every: 1, Unit: Weeks, Days: []time.Weekday{time.Wednesday, time.Sunday}}
 	t.Due = today.AddDays(1)
 	t = add(home, "Fix the bike light")
+	t.Categories = []string{"Errands"}
 	myDay(t)
 	t = add(home, "Clean out the garage")
 	steps(t, 1, "Sort the boxes", "Bring old paint to the recycling centre", "Sell the lawnmower")
@@ -143,6 +146,8 @@ func Demo(now time.Time) *Data {
 	t.Due = today.AddDays(6)
 	t.Important = true
 	t.ChangedBy = "lisa@example.com"
+	t.Assignee = "tom@example.com"
+	t.Categories = []string{"Purple category"}
 	t.Modified = now.Add(-2 * time.Hour)
 	t = add(family, "Plan the weekend at the coast")
 	t.ChangedBy = "tom@example.com"

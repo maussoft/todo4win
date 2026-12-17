@@ -368,6 +368,7 @@ func (l *SideList) refresh() {
 		{store.MyDayID, icSun, true},
 		{store.ImportantID, icStar, cfg.ShowImportant},
 		{store.PlannedID, icPlanned, cfg.ShowPlanned},
+		{store.AssignedID, icPerson, cfg.ShowAssigned && l.a.me() != ""},
 		{store.AllID, icAll, cfg.ShowAll},
 		{store.CompletedID, icCompleted, cfg.ShowCompleted},
 	}
@@ -492,7 +493,7 @@ func (l *SideList) paint() {
 		}
 		iconColor := colors.text
 		switch it.id {
-		case store.MyDayID, store.ImportantID, store.PlannedID, store.AllID, store.CompletedID, store.TasksID:
+		case store.MyDayID, store.ImportantID, store.PlannedID, store.AssignedID, store.AllID, store.CompletedID, store.TasksID:
 			iconColor = l.a.accentOf(l.a.data.ViewOf(it.id).Theme)
 		default:
 			if it.kind == kList {
@@ -606,7 +607,7 @@ func (l *SideList) taskDropAt(screen win.POINT) int {
 	switch {
 	case it.kind == kList:
 		return i
-	case it.kind == kSmart && it.id != store.AllID && it.id != store.CompletedID:
+	case it.kind == kSmart && it.id != store.AllID && it.id != store.CompletedID && it.id != store.AssignedID:
 		return i
 	}
 	return -1

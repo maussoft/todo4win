@@ -243,6 +243,8 @@ type WireTask struct {
 	DueDate      *string     `json:"dueDate"`
 	Repeat       *WireRepeat `json:"repeat"`
 	Steps        []WireStep  `json:"steps"`
+	Categories   []string    `json:"categories"`
+	Assignee     *string     `json:"assignee"`
 	Position     float64     `json:"position"`
 	MyDay        *string     `json:"myDay"`
 	MyDayAt      *string     `json:"myDayAt"`
@@ -267,11 +269,16 @@ type TaskInput struct {
 	DueDate      *string     `json:"dueDate"`
 	Repeat       *WireRepeat `json:"repeat"`
 	Steps        []WireStep  `json:"steps"`
-	Position     float64     `json:"position"`
-	MyDay        *string     `json:"myDay"`
-	RemindAt     *string     `json:"remindAt"`
-	RemindedAt   *string     `json:"remindedAt"`
-	ChangedAt    string      `json:"changedAt,omitempty"`
+	// Categories and Assignee are always sent, [] and "" for none. They
+	// are pointers so that a task without them hashes as it did before
+	// they were synced (see taskHash).
+	Categories *[]string `json:"categories,omitempty"`
+	Assignee   *string   `json:"assignee,omitempty"`
+	Position   float64   `json:"position"`
+	MyDay      *string   `json:"myDay"`
+	RemindAt   *string   `json:"remindAt"`
+	RemindedAt *string   `json:"remindedAt"`
+	ChangedAt  string    `json:"changedAt,omitempty"`
 	// SentAt is this computer's clock when the request goes out, so that the
 	// server can correct ChangedAt for a clock that is off.
 	SentAt string `json:"sentAt,omitempty"`

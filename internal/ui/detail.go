@@ -194,6 +194,8 @@ const (
 	zRemind
 	zDue
 	zRepeat
+	zCategory
+	zAssign
 	zAddStep
 	zNote
 )
@@ -406,6 +408,15 @@ func (b *DetailBody) layout() {
 		y += dpi(detRowH)
 	}
 	y += dpi(8)
+	b.zones = append(b.zones, zone{rc: win.RECT{Left: left, Top: y, Right: right, Bottom: y + dpi(detRowH)}, kind: zCategory,
+		cross: win.RECT{Left: right - dpi(44), Top: y, Right: right - dpi(8), Bottom: y + dpi(detRowH)}})
+	y += dpi(detRowH)
+	if b.a.canAssign(t) {
+		b.zones = append(b.zones, zone{rc: win.RECT{Left: left, Top: y, Right: right, Bottom: y + dpi(detRowH)}, kind: zAssign,
+			cross: win.RECT{Left: right - dpi(44), Top: y, Right: right - dpi(8), Bottom: y + dpi(detRowH)}})
+		y += dpi(detRowH)
+	}
+	y += dpi(8)
 
 	noteH := max(dpi(noteMinH), int32(lineCount(b.note.Hwnd()))*fonts.lineH+dpi(28))
 	b.zones = append(b.zones, zone{rc: win.RECT{Left: left, Top: y, Right: right, Bottom: y + noteH}, kind: zNote})
@@ -480,12 +491,13 @@ func (b *DetailBody) paint() {
 	}
 	card(zMyDay, zMyDay)
 	card(zRemind, zRepeat)
+	card(zCategory, zAssign)
 	card(zNote, zNote)
 
 	for i, z := range b.zones {
 		r := shift(z.rc)
 		hot := i == b.hot
-		if hot && z.kind >= zMyDay && z.kind <= zRepeat {
+		if hot && z.kind >= zMyDay && z.kind <= zAssign {
 			c.round(win.RECT{Left: r.Left, Top: r.Top, Right: r.Right, Bottom: r.Bottom}, dpi(4), colors.cardHot)
 		}
 		iconRc := rect(r.Left+dpi(8), r.Top, dpi(32), r.Bottom-r.Top)
@@ -572,6 +584,33 @@ func (b *DetailBody) paint() {
 			} else {
 				label(false, icRepeat, "Repeat", "")
 			}
+		case zCategory:
+			if len(t.Categories) == 0 {
+				label(false, icTag, "Pick a category", "")
+				break
+			}
+			c.icon(icTag, iconRc, fonts.icons, accent)
+			x := textRc.Left
+			for _, name := range t.Categories {
+				if x >= textRc.Right {
+					break
+				}
+				w := min(c.width(name, fonts.small)+dpi(16), textRc.Right-x)
+				pill := win.RECT{Left: x, Top: r.Top + (r.Bottom-r.Top-dpi(22))/2, Right: x + w, Bottom: r.Top + (r.Bottom-r.Top+dpi(22))/2}
+				c.round(pill, dpi(4), categoryColor(name))
+				c.text(name, pill, fonts.small, 0xFFFFFF, dtCenter)
+				x += w + dpi(6)
+			}
+			c.icon(icClose, z.cross, fonts.iconsSmall, colors.textDim)
+			if b.a.canAssign(t) {
+				c.hline(r.Left+dpi(48), r.Right, r.Bottom-1, colors.line)
+			}
+		case zAssign:
+			if t.Assignee != "" {
+				label(true, icPerson, "Assigned to "+b.a.personName(b.a.data.List(t.List), t.Assignee), "")
+			} else {
+				label(false, icPerson, "Assign to", "")
+			}
 		}
 	}
 }
@@ -624,6 +663,20 @@ func (b *DetailBody) click(pt win.POINT, _ bool) {
 			a.setRepeat(t, nil)
 		} else {
 			a.repeatMenu(t, below)
+		}
+	case zCategory:
+		if cross && len(t.Categories) > 0 {
+			t.Categories = nil
+			t.Modified = time.Now()
+			a.changed()
+		} else {
+			a.categoryMenu(t, below)
+		}
+	case zAssign:
+		if cross && t.Assignee != "" {
+			a.assign(t, "")
+		} else {
+			a.assignMenu(t, below)
 		}
 	case zNote:
 		b.note.Hwnd().SetFocus()

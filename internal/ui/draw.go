@@ -60,6 +60,8 @@ const (
 	icPeople     = '\uE716'
 	icAttach     = '\uE723'
 	icCircleFill = '\uEA3B'
+	icTag        = '\uE8EC'
+	icPerson     = '\uE77B'
 )
 
 // fallback is a character for a glyph where the icon font is missing.
@@ -70,7 +72,7 @@ var fallback = map[rune]string{
 	icRight: "›", icDown: "⌄", icUp: "˄", icRing: "○", icDone: "●", icRingCheck: "◎", icAll: "∞",
 	icGroup: "▤", icNewGroup: "▤", icClosePane: "»", icArrowUp: "↑", icArrowDown: "↓",
 	icPrint: "⎙", icMail: "✉", icClock: "◷", icDismiss: "×", icChevronL: "‹", icPeople: "☺",
-	icAttach: "⌀", icCircleFill: "●",
+	icAttach: "⌀", icCircleFill: "●", icTag: "◈", icPerson: "☺",
 }
 
 // fonts are the fonts of the window, made for the current DPI.

@@ -17,9 +17,10 @@ computer. Written in Go with [Windigo](https://github.com/rodrigocfd/windigo).
   soon and recently added ones. Tasks due today can show in My Day by
   themselves (a setting).
 - **Smart lists**: Important (starred tasks), Planned (tasks with a due date
-  or a reminder, in Earlier, Today, Tomorrow, This week and Later), All,
-  Completed and Tasks, the list that is always there. Important, Planned,
-  All and Completed can be hidden in the settings, or hidden when empty.
+  or a reminder, in Earlier, Today, Tomorrow, This week and Later),
+  Assigned to me (when signed in), All, Completed and Tasks, the list that
+  is always there. Important, Planned, Assigned to me, All and Completed can
+  be hidden in the settings, or hidden when empty.
 - **Lists and groups**: New list (Ctrl+L) and the button next to it for a
   group. Drag lists to put them in another order or in a group. An emoji at
   the start of a list name is shown as its icon. The "..." menu of a list
@@ -31,6 +32,12 @@ computer. Written in Go with [Windigo](https://github.com/rodrigocfd/windigo).
   Repeat and a note. The right-click menu of a task has the same, and Move
   task to. Drag a task to another place in the list, or onto a list,
   My Day, Important or Planned in the sidebar.
+- **Categories**: "Pick a category" in the detail pane, or Categories in
+  the right-click menu of a task, puts it in Blue category, Red category
+  and the others, or in a category of your own (New category...). A task
+  shows its categories in their colours, and search finds them.
+- **Assign to**: in a shared list, "Assign to" gives a task to one of the
+  people on the list, and Assigned to me shows what was given to you.
 - **Due dates** Today, Tomorrow, Next week or any date; **reminders** Later
   today, Tomorrow, Next week or any date and time; **repeat** Daily,
   Weekdays, Weekly, Monthly, Yearly or Custom (every n days, weeks on chosen
@@ -89,8 +96,10 @@ tasks; they need an address on 103mail or on another server that shares
 lists (the Webmail-Federation tasks extension). A shared list has a people
 icon, and a task that someone else changed says so at the bottom of its
 details. Only the owner renames a shared list, adds and removes people, and
-deletes it, which deletes it for everyone; the others can leave it. My Day,
-reminders, groups and how a list is sorted stay your own.
+deletes it, which deletes it for everyone; the others can leave it.
+Everyone on the list can assign a task to one of the people on it, and
+sees the same categories. My Day, reminders, groups and how a list is
+sorted stay your own.
 
 When two people change the same task at the same moment, the later change
 wins as a whole. The first time you sign in, lists and tasks with the same
@@ -102,8 +111,9 @@ The password is not kept. The token the server gives instead is kept in
 
 ## What is different
 
-There is no Microsoft account. Assigned to me and Flagged email, which need
-one, are not there, and neither are file attachments on tasks. Reminders
+There is no Microsoft account. Flagged email, which needs one, is not
+there, and neither are file attachments on tasks. Assigned to me needs a
+103mail account, since a task is assigned in a shared list. Reminders
 come only while todo4win runs (see above).
 
 ## Data

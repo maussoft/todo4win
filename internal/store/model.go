@@ -119,6 +119,12 @@ type Task struct {
 	Repeat   *Repeat   `json:"repeat,omitempty"`
 	Steps    []*Step   `json:"steps,omitempty"`
 	Note     string    `json:"note,omitempty"`
+	// Categories are names, coloured by CategoryColor, in the order they
+	// were picked.
+	Categories []string `json:"categories,omitempty"`
+	// Assignee is the member of a shared list the task is assigned to, an
+	// email address; empty for nobody.
+	Assignee string    `json:"assignee,omitempty"`
 	Done     bool      `json:"done,omitempty"`
 	DoneAt   time.Time `json:"doneAt,omitzero"`
 	Created  time.Time `json:"created"`
@@ -394,6 +400,7 @@ func (d *Data) DuplicateList(id string) *List {
 		if t.List == id && !t.Done {
 			c := t.Copy()
 			c.List = l.ID
+			c.Assignee = "" // the copy is shared with nobody
 			d.Tasks = append(d.Tasks, c)
 		}
 	}
@@ -475,6 +482,30 @@ func (d *Data) AddTask(listID, title string, onTop bool) *Task {
 	return t
 }
 
+// MoveTaskTo puts a task in another list. Its assignee stays only when they
+// are a member of that list.
+func (d *Data) MoveTaskTo(t *Task, listID string) {
+	if l := d.List(listID); l != nil {
+		t.List = listID
+		if !l.IsMember(t.Assignee) {
+			t.Assignee = ""
+		}
+	}
+}
+
+// IsMember tells whether an address is a member of a shared list.
+func (l *List) IsMember(address string) bool {
+	if l.Share == nil || address == "" {
+		return false
+	}
+	for _, m := range l.Share.Members {
+		if strings.EqualFold(m, address) {
+			return true
+		}
+	}
+	return false
+}
+
 // DeleteTask deletes a task.
 func (d *Data) DeleteTask(id string) {
 	d.Tasks = slices.DeleteFunc(d.Tasks, func(t *Task) bool { return t.ID == id })
@@ -487,6 +518,7 @@ func (t *Task) Copy() *Task {
 	c.Done, c.DoneAt = false, time.Time{}
 	c.Created, c.Modified = time.Now(), time.Now()
 	c.ChangedBy = ""
+	c.Categories = slices.Clone(t.Categories)
 	c.Steps = nil
 	for _, s := range t.Steps {
 		c.Steps = append(c.Steps, &Step{ID: NewUUID(), Title: s.Title, Done: s.Done})

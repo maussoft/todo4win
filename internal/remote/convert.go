@@ -95,7 +95,11 @@ func undate(s *string) store.Date {
 
 // taskInput is a task as the server is sent it.
 func taskInput(t *store.Task, pos float64) TaskInput {
+	categories := append([]string{}, t.Categories...)
+	assignee := t.Assignee
 	return TaskInput{
+		Categories:  &categories,
+		Assignee:    &assignee,
 		Title:       t.Title,
 		Note:        t.Note,
 		IsImportant: t.Important,
@@ -130,6 +134,14 @@ func digest(v any) string {
 // a change to any of it is sent.
 func taskHash(t *store.Task, pos float64) string {
 	in := taskInput(t, pos)
+	// Without categories and an assignee a task hashes as it did before
+	// they were synced, so that an update does not send every task again.
+	if len(*in.Categories) == 0 {
+		in.Categories = nil
+	}
+	if *in.Assignee == "" {
+		in.Assignee = nil
+	}
 	return digest(struct {
 		List string
 		In   TaskInput
@@ -180,6 +192,11 @@ func putTask(t *store.Task, w *WireTask, list string) {
 	t.Due = undate(w.DueDate)
 	t.Repeat = repeatIn(w.Repeat)
 	t.Steps = stepsIn(w.Steps)
+	t.Categories = append([]string(nil), w.Categories...)
+	t.Assignee = ""
+	if w.Assignee != nil {
+		t.Assignee = *w.Assignee
+	}
 	t.MyDay = undate(w.MyDay)
 	if at := unstamp(w.MyDayAt); !at.IsZero() {
 		t.MyDayAt = at

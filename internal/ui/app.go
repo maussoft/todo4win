@@ -237,7 +237,7 @@ func (a *App) events() {
 
 	commands := map[uint16]func(){
 		cmdNewTask: func() {
-			if a.search != "" || a.sel == store.CompletedID {
+			if a.search != "" || a.sel == store.CompletedID || a.sel == store.AssignedID {
 				a.selectList(store.TasksID)
 			}
 			a.tasks.add.Hwnd().SetFocus()
@@ -388,7 +388,8 @@ func (a *App) quit() {
 func (a *App) today() store.Date { return store.DateOf(time.Now()) }
 
 func (a *App) opts() store.Options {
-	return store.Options{Today: a.today(), DueTodayInMyDay: a.cfg.DueTodayInMyDay, StarredOnTop: a.cfg.StarredOnTop}
+	return store.Options{Today: a.today(), DueTodayInMyDay: a.cfg.DueTodayInMyDay, StarredOnTop: a.cfg.StarredOnTop,
+		Me: a.me()}
 }
 
 // selected returns the selected task, nil for none.
@@ -737,7 +738,7 @@ func (a *App) dropTask(t *store.Task, id string) {
 		if a.data.List(id) == nil {
 			return
 		}
-		t.List = id
+		a.data.MoveTaskTo(t, id)
 	}
 	t.Modified = time.Now()
 	a.changed()

@@ -14,12 +14,15 @@ const (
 	PlannedID   = "planned"
 	AllID       = "all"
 	CompletedID = "completed"
+	// AssignedID is Assigned to me: the tasks of shared lists that are
+	// assigned to the signed in account.
+	AssignedID = "assigned"
 )
 
 // IsSmart tells whether id is a smart list (the Tasks list is not).
 func IsSmart(id string) bool {
 	switch id {
-	case MyDayID, ImportantID, PlannedID, AllID, CompletedID:
+	case MyDayID, ImportantID, PlannedID, AssignedID, AllID, CompletedID:
 		return true
 	}
 	return false
@@ -27,7 +30,8 @@ func IsSmart(id string) bool {
 
 // SmartName returns the name of a smart list.
 func SmartName(id string) string {
-	return map[string]string{MyDayID: "My Day", ImportantID: "Important", PlannedID: "Planned", AllID: "All", CompletedID: "Completed"}[id]
+	return map[string]string{MyDayID: "My Day", ImportantID: "Important", PlannedID: "Planned", AssignedID: "Assigned to me",
+		AllID: "All", CompletedID: "Completed"}[id]
 }
 
 // Sort is the order a list is sorted in; empty is the manual order.
@@ -58,7 +62,7 @@ func (d *Data) ViewOf(id string) *View {
 	v := d.Smart[id]
 	if v == nil {
 		// The smart lists each have their own colour at first.
-		v = &View{Theme: map[string]int{MyDayID: 7, ImportantID: 2, PlannedID: 6, AllID: 8, CompletedID: 5}[id]}
+		v = &View{Theme: map[string]int{MyDayID: 7, ImportantID: 2, PlannedID: 6, AssignedID: 5, AllID: 8, CompletedID: 5}[id]}
 		d.Smart[id] = v
 	}
 	return v
@@ -71,6 +75,14 @@ type Options struct {
 	DueTodayInMyDay bool
 	// StarredOnTop puts important tasks first in the manual order.
 	StarredOnTop bool
+	// Me is the signed in account's address, for Assigned to me; empty
+	// without an account.
+	Me string
+}
+
+// AssignedTo tells whether a task is assigned to me.
+func (o Options) AssignedTo(t *Task) bool {
+	return o.Me != "" && strings.EqualFold(t.Assignee, o.Me)
 }
 
 // Section is a part of a list: the open tasks, a section of Planned, a list
@@ -105,6 +117,8 @@ func (d *Data) inSmart(t *Task, id string, o Options) bool {
 		return t.Important
 	case PlannedID:
 		return t.Planned()
+	case AssignedID:
+		return o.AssignedTo(t)
 	case AllID:
 		return true
 	case CompletedID:
@@ -123,7 +137,7 @@ func (d *Data) Show(id string, o Options) []Section {
 			open = append(open, t)
 		case t.Done && id == MyDayID && (t.InMyDay(o.Today) || (o.DueTodayInMyDay && t.Due == o.Today)):
 			done = append(done, t)
-		case t.Done && (id == CompletedID || id == AllID || t.List == id):
+		case t.Done && (id == CompletedID || id == AllID || t.List == id || (id == AssignedID && o.AssignedTo(t))):
 			done = append(done, t)
 		}
 	}
@@ -248,7 +262,7 @@ func (d *Data) Search(query string, hideCompleted bool) []Section {
 	}
 	var open, done []*Task
 	for _, t := range d.Tasks {
-		text := strings.ToLower(t.Title + "\n" + t.Note)
+		text := strings.ToLower(t.Title + "\n" + t.Note + "\n" + strings.Join(t.Categories, "\n"))
 		for _, s := range t.Steps {
 			text += "\n" + strings.ToLower(s.Title)
 		}

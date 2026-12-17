@@ -310,3 +310,59 @@ func TestDemo(t *testing.T) {
 		t.Errorf("%d shared lists, want 1", shared)
 	}
 }
+
+// A category's colour follows from its name alone, the same in every
+// client: a colour word first, or else the FNV-1a hash of the name.
+func TestCategoryColor(t *testing.T) {
+	for name, want := range map[string]string{
+		"Blue category": "Blue", "yellow stuff": "Yellow", "RED": "Red",
+		"Work": "Blue", "work": "Blue", "Bluebird": "Orange",
+	} {
+		if got := CategoryColors[CategoryColor(name)]; got != want {
+			t.Errorf("CategoryColor(%q) = %s, want %s", name, got, want)
+		}
+	}
+}
+
+func TestCategoriesAndAssignee(t *testing.T) {
+	d := New()
+	shared := d.AddList("Family")
+	shared.Share = &Share{Owner: "anna@example.com", IsOwner: true, Members: []string{"anna@example.com", "tom@example.com"}}
+	mine := d.AddList("Mine")
+	task := d.AddTask(shared.ID, "Cake", false)
+	task.ToggleCategory(" Party ")
+	task.ToggleCategory("Red category")
+	task.ToggleCategory("party")
+	if !slices.Equal(task.Categories, []string{"Red category"}) {
+		t.Errorf("categories = %v, want only Red category after toggling Party twice", task.Categories)
+	}
+	task.ToggleCategory("Errands")
+	if got := d.Categories(); len(got) != 7 || got[6] != "Errands" {
+		t.Errorf("Categories() = %v, want the defaults and Errands", got)
+	}
+	if s := d.Search("errands", false); len(s) == 0 || len(s[0].Tasks) != 1 {
+		t.Errorf("searching a category found %v", s)
+	}
+
+	task.Assignee = "Tom@example.com"
+	o := Options{Today: "2026-12-17", Me: "tom@example.com"}
+	if n := d.Count(AssignedID, o); n != 1 {
+		t.Errorf("Assigned to me counts %d, want 1", n)
+	}
+	if n := d.Count(AssignedID, Options{Today: "2026-12-17"}); n != 0 {
+		t.Errorf("Assigned to me without an account counts %d", n)
+	}
+	d.SetDone(task, true, time.Now())
+	if s := d.Show(AssignedID, o); len(s) != 2 || !s[1].Completed {
+		t.Errorf("a completed task assigned to me shows as %+v", s)
+	}
+	c := task.Copy()
+	c.Categories[0] = "changed"
+	if task.Categories[0] != "Red category" {
+		t.Error("a copy shares its categories with the task")
+	}
+	d.MoveTaskTo(task, mine.ID)
+	if task.List != mine.ID || task.Assignee != "" {
+		t.Errorf("moved to an unshared list: list %s, assignee %q", task.List, task.Assignee)
+	}
+}

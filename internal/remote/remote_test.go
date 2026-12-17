@@ -227,6 +227,16 @@ func (f *fake) editTask(t *WireTask, body map[string]json.RawMessage, now string
 	json.Unmarshal(b, &in)
 	t.Title, t.Note, t.IsImportant, t.IsDone = in.Title, in.Note, in.IsImportant, in.IsDone
 	t.DueDate, t.Repeat, t.Steps, t.Position = in.DueDate, in.Repeat, in.Steps, in.Position
+	if in.Categories != nil {
+		t.Categories = *in.Categories
+	}
+	if in.Assignee != nil {
+		t.Assignee = nil
+		if *in.Assignee != "" {
+			a := *in.Assignee
+			t.Assignee = &a
+		}
+	}
 	t.MyDay, t.RemindAt = in.MyDay, in.RemindAt
 	if in.IsDone && t.DoneAt == nil {
 		t.DoneAt = &now
@@ -339,6 +349,8 @@ func TestChangesTravelBothWays(t *testing.T) {
 	t1.Important, t1.Due, t1.Note = true, "2026-12-20", "Q4"
 	t1.Steps = []*store.Step{{ID: store.NewUUID(), Title: "Numbers"}}
 	t1.Repeat = store.Weekdays()
+	t1.Categories = []string{"Red category", "Q4"}
+	t1.Assignee = "anna@example.com"
 	t1.Modified = time.Now()
 	a.MoveTaskBefore(t1.ID, "")
 	syncAll(t, a, c)
@@ -353,7 +365,8 @@ func TestChangesTravelBothWays(t *testing.T) {
 			bt = x
 		}
 	}
-	if !bt.Important || bt.Due != "2026-12-20" || bt.Note != "Q4" || len(bt.Steps) != 1 || !bt.Repeat.IsWeekdays() {
+	if !bt.Important || bt.Due != "2026-12-20" || bt.Note != "Q4" || len(bt.Steps) != 1 || !bt.Repeat.IsWeekdays() ||
+		!slices.Equal(bt.Categories, []string{"Red category", "Q4"}) || bt.Assignee != "anna@example.com" {
 		t.Fatalf("B has %+v", bt)
 	}
 
@@ -460,6 +473,16 @@ func TestNothingIsSentTwice(t *testing.T) {
 	syncAll(t, a, c)
 	if r := Plan(a, 1, 2); len(r.Ops) != 0 {
 		t.Fatalf("after a sync there is still %+v to send", r.Ops)
+	}
+	// A task without categories or an assignee hashes as before they were
+	// synced, so an update does not send every task again.
+	plain := a.Tasks[0]
+	if got := taskHash(plain, 1); got != digest(struct {
+		List string
+		In   TaskInput
+		Done *string
+	}{plain.List, TaskInput{Title: plain.Title, Steps: []WireStep{}, Position: 1}, nil}) {
+		t.Errorf("a plain task hashes as %s, not as it did", got)
 	}
 	// Moving one task sends one task.
 	a.MoveTaskBefore(a.Tasks[2].ID, a.Tasks[0].ID)
