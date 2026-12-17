@@ -7,7 +7,7 @@ with My Day and the smart lists, the same lists, groups, steps, reminders and
 repeating tasks, the same shortcuts. Your tasks stay in one file on your
 computer. Written in Go with [Windigo](https://github.com/rodrigocfd/windigo).
 
-![todo4win](screenshot.png)
+![todo4win](screenshot1.png)
 
 ## Features
 
