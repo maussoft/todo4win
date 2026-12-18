@@ -82,6 +82,7 @@ type fontSet struct {
 	detailTitle, detailStrike              uintptr
 	detailH                                int32
 	icons, iconsSmall, iconsBig            uintptr
+	emoji                                  uintptr
 	haveIcons                              bool
 	lineH, smallH                          int32
 }
@@ -102,7 +103,7 @@ func makeFonts() {
 		}
 		return createFont(&lf)
 	}
-	for _, f := range []uintptr{fonts.normal, fonts.bold, fonts.small, fonts.title, fonts.titleSmall, fonts.icons, fonts.iconsSmall, fonts.iconsBig, fonts.strike, fonts.smallBold, fonts.detailTitle, fonts.detailStrike} {
+	for _, f := range []uintptr{fonts.normal, fonts.bold, fonts.small, fonts.title, fonts.titleSmall, fonts.icons, fonts.iconsSmall, fonts.iconsBig, fonts.strike, fonts.smallBold, fonts.detailTitle, fonts.detailStrike, fonts.emoji} {
 		deleteObject(f)
 	}
 	text := "Segoe UI"
@@ -120,6 +121,7 @@ func makeFonts() {
 	fonts.detailTitle = face(msg, 18, 600, text)
 	fonts.detailStrike = face(st, 18, 600, text)
 	fonts.titleSmall = face(msg, 14, 400, text)
+	fonts.emoji = face(msg, 20, 400, text) // the face of the sidebar, so an emoji looks as it will there
 	iconFace := ""
 	for _, name := range []string{"Segoe Fluent Icons", "Segoe MDL2 Assets"} {
 		if fontExists(name) {

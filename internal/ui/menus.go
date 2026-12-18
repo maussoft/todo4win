@@ -179,6 +179,7 @@ func (a *App) listMenu(pt win.POINT) {
 	)
 	const (
 		mShare = 210
+		mIcon  = 211
 	)
 	l := a.data.List(a.sel)
 	user := l != nil && a.sel != store.TasksID
@@ -195,7 +196,8 @@ func (a *App) listMenu(pt win.POINT) {
 	}
 	m := newMenu()
 	if user && mine {
-		m.item(mRename, "Rename list", true)
+		m.item(mRename, "Rename list", true).
+			item(mIcon, "Change icon...", true)
 	}
 	if user && a.signedIn() {
 		share := "Share list..."
@@ -244,6 +246,8 @@ func (a *App) listMenu(pt win.POINT) {
 	switch {
 	case id == mRename:
 		a.tasks.startRename()
+	case id == mIcon:
+		a.changeIcon(a.sel)
 	case id == mShare:
 		a.shareList(a.sel)
 	case id == mPrint:

@@ -23,8 +23,8 @@ computer. Written in Go with [Windigo](https://github.com/rodrigocfd/windigo).
   be hidden in the settings, or hidden when empty.
 - **Lists and groups**: New list (Ctrl+L) and the button next to it for a
   group. Drag lists to put them in another order or in a group. An emoji at
-  the start of a list name is shown as its icon. The "..." menu of a list
-  has Rename list, Sort by, Change theme, Move list to, Print list, Email
+  the start of a list name is shown as its icon; Change icon picks one.
+  The "..." menu of a list has Rename list, Change icon, Sort by, Change theme, Move list to, Print list, Email
   list, Hide completed tasks, Duplicate list and Delete list.
 - **Tasks**: the round check box completes a task, with a sound; the star
   makes it important. Click a task for the detail pane, with its title,
