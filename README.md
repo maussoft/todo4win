@@ -159,6 +159,9 @@ screenshots: the settings are the defaults, and nothing is read or saved.
 `TODO4WIN_THEME=dark ./run.sh` shows the dark colours. Wine has
 no Windows icon font, so the icons are stand-ins there.
 
+`./screenshot.sh` makes the picture in this readme, with `--demo` in Wine, an
+icon font and the title bar of Windows 11 drawn around it.
+
 The icon is `winres/icon.svg`. After changing it, run `go run ./tools/genicon`
 (needs Inkscape).
 

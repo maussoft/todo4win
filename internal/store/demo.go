@@ -42,20 +42,20 @@ func Demo(now time.Time) *Data {
 	}
 
 	tasks := d.List(TasksID)
-	work := d.AddList("💼 Work")
+	work := d.AddList("✏️ Work")
 	work.Theme = 0
-	home := d.AddList("🏡 Home")
+	home := d.AddList("❤️ Home")
 	home.Theme = 5
-	groceries := d.AddList("🛒 Groceries")
+	groceries := d.AddList("☕ Groceries")
 	groceries.Theme = 6
 	trip := d.AddList("✈️ Trip to Lisbon")
 	trip.Theme = 4
-	books := d.AddList("📚 Books to read")
+	books := d.AddList("⭐ Books to read")
 	books.Theme = 1
 	holiday := d.AddGroup("Holidays")
 	d.MoveList(trip.ID, holiday.ID, 0)
 	d.MoveList(books.ID, holiday.ID, 1)
-	family := d.AddList("👪 Family")
+	family := d.AddList("⚽ Family")
 	family.Theme = 2
 	family.Share = &Share{Owner: "anna@example.com", OwnerName: "Anna", IsOwner: true,
 		Members: []string{"anna@example.com", "tom@example.com", "lisa@example.com"}}
